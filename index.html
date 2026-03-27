@@ -1,0 +1,246 @@
+import React, { useState, useEffect } from 'react';
+import { Calculator, Users, UserPlus, Calendar, Info, CheckCircle2, AlertCircle, CreditCard } from 'lucide-react';
+
+const App = () => {
+  // 狀態管理
+  const [isMember, setIsMember] = useState(false);
+  const [hasPaidAnnualFee, setHasPaidAnnualFee] = useState(false);
+  const [newChildrenCount, setNewChildrenCount] = useState(1);
+  const [totalChildrenCount, setTotalChildrenCount] = useState(1);
+
+  // 常數定義 (費用規則)
+  const FEES = {
+    SOW_INITIATION: 1000,      // 荒野入會費
+    SOW_ANNUAL: 1000,          // 荒野年費
+    GROUP_INITIATION: 1000,    // 親子團入團費 (每人)
+    GROUP_ACTIVITY: 3600,      // 親子團年度活動費 (每人)
+  };
+
+  // 計算邏輯
+  const calculateFees = () => {
+    // 1. 入會費：非會員才要繳
+    const sowInitiation = isMember ? 0 : FEES.SOW_INITIATION;
+    
+    // 2. 年費：
+    // - 若是非會員，入會時必須同時繳年費
+    // - 若是會員，則看是否已經繳過當年度年費
+    let sowAnnual = FEES.SOW_ANNUAL;
+    if (isMember && hasPaidAnnualFee) {
+      sowAnnual = 0;
+    }
+
+    const groupInitiation = newChildrenCount * FEES.GROUP_INITIATION;
+    const groupActivity = totalChildrenCount * FEES.GROUP_ACTIVITY;
+    
+    return {
+      sowInitiation,
+      sowAnnual,
+      groupInitiation,
+      groupActivity,
+      total: sowInitiation + sowAnnual + groupInitiation + groupActivity
+    };
+  };
+
+  const results = calculateFees();
+
+  // 確保總人數不小於新入團人數
+  useEffect(() => {
+    if (totalChildrenCount < newChildrenCount) {
+      setTotalChildrenCount(newChildrenCount);
+    }
+  }, [newChildrenCount]);
+
+  // 當切換為非會員時，重置已繳年費狀態 (因為非會員一定還沒繳年費)
+  useEffect(() => {
+    if (!isMember) {
+      setHasPaidAnnualFee(false);
+    }
+  }, [isMember]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8 px-4 font-sans text-slate-900">
+      <div className="max-w-2xl mx-auto">
+        {/* Header */}
+        <div className="bg-emerald-700 rounded-t-2xl p-6 text-white shadow-lg">
+          <div className="flex items-center gap-3 mb-2">
+            <Calculator className="w-8 h-8" />
+            <h1 className="text-2xl font-bold">荒野親子團費用試算器</h1>
+          </div>
+          <p className="text-emerald-100 opacity-90">快速估算年度參與親子團所需準備的相關費用</p>
+        </div>
+
+        {/* Main Content */}
+        <div className="bg-white shadow-xl rounded-b-2xl overflow-hidden">
+          <div className="p-6 space-y-8">
+            
+            {/* Input Section */}
+            <section className="space-y-6">
+              <div className="flex items-center gap-2 text-slate-700 font-semibold mb-4 border-b pb-2">
+                <Info className="w-5 h-5 text-emerald-600" />
+                <h2>基本資訊輸入</h2>
+              </div>
+
+              {/* 1. 會員狀態與年費狀態 */}
+              <div className="space-y-4">
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 transition-all">
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <div className="space-y-1">
+                      <span className="text-slate-800 font-medium block">家長目前是否為荒野會員？</span>
+                      <span className="text-sm text-slate-500">若非會員，需另繳交入會費 $1,000</span>
+                    </div>
+                    <div 
+                      onClick={() => setIsMember(!isMember)}
+                      className={`relative w-14 h-8 transition-colors duration-200 rounded-full ${isMember ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                    >
+                      <div className={`absolute top-1 left-1 bg-white w-6 h-6 rounded-full transition-transform duration-200 transform ${isMember ? 'translate-x-6' : ''}`} />
+                    </div>
+                  </label>
+                </div>
+
+                {/* 會員專屬選項：是否已繳年費 */}
+                {isMember && (
+                  <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100 animate-in fade-in slide-in-from-top-2 duration-300">
+                    <label className="flex items-center justify-between cursor-pointer">
+                      <div className="flex items-center gap-3">
+                        <CreditCard className="w-5 h-5 text-emerald-600" />
+                        <div className="space-y-1">
+                          <span className="text-emerald-900 font-medium block">是否已繳交當年度年費？</span>
+                          <span className="text-sm text-emerald-700">已繳交者可免收年費 $1,000</span>
+                        </div>
+                      </div>
+                      <input 
+                        type="checkbox"
+                        checked={hasPaidAnnualFee}
+                        onChange={(e) => setHasPaidAnnualFee(e.target.checked)}
+                        className="w-5 h-5 accent-emerald-600 cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* 2. 新入團小孩 */}
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <label className="block space-y-2">
+                    <div className="flex items-center gap-2">
+                      <UserPlus className="w-4 h-4 text-emerald-600" />
+                      <span className="text-slate-800 font-medium">新入團小孩人數</span>
+                    </div>
+                    <input 
+                      type="number" 
+                      min="0"
+                      value={newChildrenCount}
+                      onChange={(e) => setNewChildrenCount(Math.max(0, parseInt(e.target.value) || 0))}
+                      className="w-full bg-white border border-slate-200 rounded-lg py-2 px-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all"
+                    />
+                    <span className="text-xs text-slate-500 italic">* 每人僅需繳交一次入團費 $1,000</span>
+                  </label>
+                </div>
+
+                {/* 3. 總參加小孩 */}
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <label className="block space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Users className="w-4 h-4 text-emerald-600" />
+                      <span className="text-slate-800 font-medium">今年度參加小孩總人數</span>
+                    </div>
+                    <input 
+                      type="number" 
+                      min={newChildrenCount}
+                      value={totalChildrenCount}
+                      onChange={(e) => setTotalChildrenCount(Math.max(newChildrenCount, parseInt(e.target.value) || 0))}
+                      className="w-full bg-white border border-slate-200 rounded-lg py-2 px-3 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all"
+                    />
+                    <span className="text-xs text-slate-500 italic">* 含新舊生，活動費 $3,600/人</span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            {/* Results Section */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2 text-slate-700 font-semibold mb-4 border-b pb-2">
+                <Calendar className="w-5 h-5 text-emerald-600" />
+                <h2>費用明細估算</h2>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {/* Item 1: 入會費 */}
+                <div className="py-3 flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    <span className="text-slate-600">荒野入會費 (家長)</span>
+                  </div>
+                  <span className={`font-mono ${results.sowInitiation === 0 ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
+                    ${results.sowInitiation.toLocaleString()}
+                  </span>
+                </div>
+
+                {/* Item 2: 年費 */}
+                <div className="py-3 flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    <span className="text-slate-600">
+                      荒野年費 (年度)
+                      {isMember && hasPaidAnnualFee && <span className="ml-2 text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full font-normal">已繳交</span>}
+                    </span>
+                  </div>
+                  <span className={`font-mono ${results.sowAnnual === 0 ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
+                    ${results.sowAnnual.toLocaleString()}
+                  </span>
+                </div>
+
+                {/* Item 3: 入團費 */}
+                <div className="py-3 flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    <span className="text-slate-600">親子團入團費 ({newChildrenCount} 人)</span>
+                  </div>
+                  <span className="font-mono text-slate-800">${results.groupInitiation.toLocaleString()}</span>
+                </div>
+
+                {/* Item 4: 活動費 */}
+                <div className="py-3 flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    <span className="text-slate-600">親子團活動費 ({totalChildrenCount} 人)</span>
+                  </div>
+                  <span className="font-mono text-slate-800">${results.groupActivity.toLocaleString()}</span>
+                </div>
+              </div>
+
+              {/* Total Card */}
+              <div className="mt-6 bg-emerald-50 rounded-xl p-6 border-2 border-emerald-100 shadow-inner">
+                <div className="flex justify-between items-center">
+                  <span className="text-emerald-900 font-bold text-lg">預計應繳總額</span>
+                  <div className="text-right">
+                    <span className="text-3xl font-black text-emerald-700 font-mono">
+                      NT$ {results.total.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Notice */}
+              <div className="flex gap-2 p-4 bg-amber-50 rounded-lg text-amber-800 text-sm border border-amber-100">
+                <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                <div className="space-y-1">
+                  <p>註 1：此試算結果僅供參考，實際收費以各分會通知為準。</p>
+                  <p>註 2：若家長為「終身會員」，亦不需繳交年度年費。</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* Footer info */}
+        <div className="mt-6 text-center text-slate-400 text-xs">
+          © 荒野保護協會親子團 費用參考工具
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
